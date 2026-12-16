@@ -21,7 +21,7 @@ jobs:
     steps:
       - run: |
           gh api "repos/$GITHUB_REPOSITORY/dispatches" \
-          -f event_type=deploy \
-          -f "client_payload[service]=$SVC" \
-          -f "client_payload[version]=$VER" 
-        echo "Sent deploy event: $SVC $VER" >> "$GITHUB_STEP_SUMMARY"
+            -f event_type=deploy \
+            -f "client_payload[service]=$SVC" \
+            -f "client_payload[version]=$VER" 
+          echo "Sent deploy event: $SVC $VER" >> "$GITHUB_STEP_SUMMARY"
