@@ -22,12 +22,12 @@ jobs:
           fi
           ID=$(jq -n --arg ref "$GITHUB_SHA" --arg env "$SVC-prod" --arg d "$SVC $VER" '{ref:$ref,environment:$env,description:$d,auto_merge:false,required_contexts:[]}' | gh api -X POST "$API" --input - --jq .id)
           gh api "$API/$ID/statuses" -f state=in_progress
-          if echo "$VER" | grep -Eq '^[0-9]+\.[0-9]+\[0-9]+$'; then
+          if echo "$VER" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
             sleep 3
             gh api "$API/$ID/statuses" -f state=success -f description="Deployed $VER"
             echo "Deployed $SVC $VER (deployment $ID)" >> "$GITHUB_STEP_SUMMARY"
           else
-            gh api "$API/$ID/statuses" -f state=failure -f description=Bad version $VER"
+            gh api "$API/$ID/statuses" -f state=failure -f description="Bad version $VER"
             echo "Rejected $SVC $VER (deployment $ID)" >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
