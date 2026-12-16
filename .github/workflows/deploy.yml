@@ -1,0 +1,33 @@
+name: Deploy
+run-name: Deploy ${{ github.event.client_payload.service }}
+on:
+  repository_dispatch:
+    types: [deploy]
+permissions:
+  contents: read
+  deployments: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SVC: ${{ github.event.client_payload.service }}
+      VER: ${{ github.event.client_payload.version }}
+    steps:
+      - run: |
+          API="repos/$GITHUB_REPOSITORY/deployments"
+          if gh api "$API?environment=$SVC-prod" | jq -e --arg d "$SVC $VER" 'any(.[]; .description == $d)' > /dev/null; then
+            echo "Already deployed $SVC $VER, skipping" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          ID=$(jq -n --arg ref "$GITHUB_SHA" --arg env "$SVC-prod" --arg d "$SVC $VER" '{ref:$ref,environment:$env,description:$d,auto_merge:false,required_contexts:[]}' | gh api -X POST "$API" --input - --jq .id)
+          gh api "$API/$ID/statuses" -f state=in_progress
+          if echo "$VER" | grep -Eq '^[0-9]+\.[0-9]+\[0-9]+$'; then
+            sleep 3
+            gh api "$API/$ID/statuses" -f state=success -f description="Deployed $VER"
+            echo "Deployed $SVC $VER (deployment $ID)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            gh api "$API/$ID/statuses" -f state=failure -f description=Bad version $VER"
+            echo "Rejected $SVC $VER (deployment $ID)" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
