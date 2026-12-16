@@ -1,0 +1,27 @@
+name: Dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      service:
+        description: Service
+        type: choice
+        options: [api, web, worker]
+      version:
+        description: Version
+        default: '1.0.0'
+permissions:
+  contents: write
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SVC: ${{ inputs.service }}
+      VER: ${{ inputs.version }}
+    steps:
+      - run: |
+          gh api "repos/$GITHUB_REPOSITORY/dispatches" \
+          -f event_type=deploy \
+          -f "client_payload[service]=$SVC" \
+          -f "client_payload[version]=$VER" 
+        echo "Sent deploy event: $SVC $VER" >> "$GITHUB_STEP_SUMMARY"
